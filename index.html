@@ -241,7 +241,7 @@
   <script>
     const USER_NAME = 'Keerthi';
     const SHEET_NAME = 'Keerthi';
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwhVGbq24b4NqS9rB7EHTE2ZMHhJYF9vXejqaD7Iw46H-ASL3U47jLK25TRsG9cP5WN3w/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJ6aimkFumGqtwoTYg2FdqPEk2u5hlBN6DNJkiWn5o3HvoX4aoPlyCpp-ay5vSDpLAWA/exec';
     
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const fullMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -262,8 +262,37 @@
 
     async function syncToCloud() {
       updateSyncStatus('syncing', 'Syncing...');
-      const entries = {}; months.forEach(m => { data[m].forEach(d => { if (d.stockPL !== null || d.mfInterest !== null) { entries[d.date] = { stockPL: d.stockPL, mfInterest: d.mfInterest }; } }); });
-      try { await fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sheet: SHEET_NAME, entries, mfInvestment }) }); saveToLocal(); updateSyncStatus('synced', 'Synced'); } catch (e) { updateSyncStatus('error', 'Sync failed'); }
+      
+      const entries = {};
+      months.forEach(m => {
+        data[m].forEach(d => {
+          if (d.stockPL !== null || d.mfInterest !== null) {
+            entries[d.date] = { stockPL: d.stockPL, mfInterest: d.mfInterest };
+          }
+        });
+      });
+    
+      try {
+        // Use URL parameters instead of POST body to avoid CORS preflight
+        const payload = encodeURIComponent(JSON.stringify({ 
+          sheet: SHEET_NAME, 
+          entries, 
+          mfInvestment 
+        }));
+        
+        const response = await fetch(`${APPS_SCRIPT_URL}?action=save&data=${payload}`);
+        const result = await response.json();
+        
+        if (result.success) {
+          saveToLocal();
+          updateSyncStatus('synced', 'Synced');
+        } else {
+          throw new Error(result.error || 'Save failed');
+        }
+      } catch (e) {
+        console.error('Sync error:', e);
+        updateSyncStatus('error', 'Sync failed');
+      }
     }
 
     function updateSyncStatus(status, text) { const el = document.getElementById('syncStatus'); el.className = 'sync-status ' + status; el.innerHTML = `<i class="fas fa-${status === 'synced' ? 'cloud' : status === 'syncing' ? 'sync-alt fa-spin' : 'exclamation-triangle'}"></i> ${text}`; }
