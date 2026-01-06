@@ -194,12 +194,12 @@
           <div class="label"><i class="fas fa-wallet"></i> Total Investment</div>
           <div class="input-group">
             <span class="currency">₹</span>
-            <input type="number" id="mfInvestment" value="390000" onchange="updateMFInvestment(this.value)">
+            <input type="number" id="mfInvestment" value="0" onchange="updateMFInvestment(this.value)">
           </div>
         </div>
         <div class="right" style="text-align:right">
           <div class="current-label">Current Value</div>
-          <div class="current-value" id="mfCurrentValue">₹3,90,000</div>
+          <div class="current-value" id="mfCurrentValue">₹0</div>
           <div class="return profit" id="mfReturn">+₹0 (0.00%)</div>
         </div>
       </div>
@@ -246,7 +246,7 @@
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const fullMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const daysInMonth = [31,29,31,30,31,30,31,31,30,31,30,31];
-    let activeTab = 'stocks', activeMonth = 0, mfInvestment = 390000, data = {}, stockChart, mfChart;
+    let activeTab = 'stocks', activeMonth = 0, mfInvestment = 0, data = {}, stockChart, mfChart;
 
     function initData() { months.forEach((m, i) => { data[m] = Array.from({length: daysInMonth[i]}, (_, d) => ({ day: d + 1, date: `${String(d+1).padStart(2,'0')}-${m}`, stockPL: null, mfInterest: null })); }); }
 
@@ -268,7 +268,7 @@
 
     function updateSyncStatus(status, text) { const el = document.getElementById('syncStatus'); el.className = 'sync-status ' + status; el.innerHTML = `<i class="fas fa-${status === 'synced' ? 'cloud' : status === 'syncing' ? 'sync-alt fa-spin' : 'exclamation-triangle'}"></i> ${text}`; }
     function saveToLocal() { localStorage.setItem('investmentTracker_' + USER_NAME, JSON.stringify({ data, mfInvestment })); }
-    function loadFromLocal() { try { const saved = localStorage.getItem('investmentTracker_' + USER_NAME); if (saved) { const parsed = JSON.parse(saved); if (parsed.data) { months.forEach(m => { if (parsed.data[m]) { parsed.data[m].forEach((d, i) => { if (data[m][i]) { data[m][i].stockPL = d.stockPL; data[m][i].mfInterest = d.mfInterest; } }); } }); } mfInvestment = parsed.mfInvestment || 390000; document.getElementById('mfInvestment').value = mfInvestment; } } catch(e) {} }
+    function loadFromLocal() { try { const saved = localStorage.getItem('investmentTracker_' + USER_NAME); if (saved) { const parsed = JSON.parse(saved); if (parsed.data) { months.forEach(m => { if (parsed.data[m]) { parsed.data[m].forEach((d, i) => { if (data[m][i]) { data[m][i].stockPL = d.stockPL; data[m][i].mfInterest = d.mfInterest; } }); } }); } mfInvestment = parsed.mfInvestment || 0; document.getElementById('mfInvestment').value = mfInvestment; } } catch(e) {} }
 
     function formatCurrency(val, short = true) { if (val === null || val === undefined) return ''; const abs = Math.abs(val); let str; if (short) { if (abs >= 10000000) str = (abs/10000000).toFixed(2) + 'Cr'; else if (abs >= 100000) str = (abs/100000).toFixed(2) + 'L'; else if (abs >= 1000) str = (abs/1000).toFixed(1) + 'K'; else str = abs.toLocaleString('en-IN'); } else { str = abs.toLocaleString('en-IN'); } return (val < 0 ? '-₹' : '₹') + str; }
     function getStats() { return months.map(m => { const stockTotal = data[m].reduce((s, d) => s + (d.stockPL || 0), 0); const mfTotal = data[m].reduce((s, d) => s + (d.mfInterest || 0), 0); const tradingDays = data[m].filter(d => d.stockPL !== null).length; const profitDays = data[m].filter(d => d.stockPL > 0).length; const lossDays = data[m].filter(d => d.stockPL < 0).length; return { month: m, stockTotal, mfTotal, tradingDays, profitDays, lossDays }; }); }
